@@ -225,6 +225,32 @@ A markdown card can list the two groups separately:
 {% endfor %}{% endfor %}
 ```
 
+## When Dijnet ends a registration
+
+Dijnet sometimes ends a provider registration on its own side (it sends an
+email titled "Számlakibocsátói regisztráció törlése"). The registration then
+disappears from the list the sensors are created from, at the next restart.
+
+- **The sensor stays**, with its entity_id and history, and gets two attributes:
+  `registration_removed: true` and `registration_removed_since` (UTC). It is not
+  unavailable, so it does not look like missing data. A closing invoice still
+  shows in `unpaid_invoices`; otherwise the amount is 0, because new invoices of
+  that provider no longer come through Dijnet.
+- **A repair** appears in Settings > Repairs, one per registration. Confirming it
+  checks Dijnet again and removes the sensors and the device only if the
+  registration is still not listed. Ignoring it is fine.
+- **Listed again:** the mark and the repair go away at the next restart.
+- **A real outage is not mistaken for this:** if Dijnet cannot be read or lists no
+  registration at all, the sensors stay unavailable as before. A registration
+  that disappears while its provider is unknown to Dijnet also stays
+  unavailable, with a repair to remove it.
+
+To tell such a sensor apart in a card:
+
+```jinja
+{% if state_attr(e, 'registration_removed') == true %} (ended by Dijnet){% endif %}
+```
+
 ## Enable debug logging
 
 The [logger](https://www.home-assistant.io/integrations/logger/) integration lets you define the level of logging activities in Home Assistant. Turning on debug mode will show more information about the running of the integration in the homeassistant.log file.
