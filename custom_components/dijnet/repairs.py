@@ -92,9 +92,8 @@ class RemoveRegistrationFlow(RepairsFlow):
 
         for entry in entities:
             entity_registry.async_remove(entry.entity_id)
-        dr.async_get(self.hass).async_update_device(
-            self._device_id, remove_config_entry_id=self._entry_id
-        )
+        # A device belongs to one config entry, so it is removed, not detached.
+        dr.async_get(self.hass).async_remove_device(self._device_id)
         _LOGGER.warning(
             "Removed the registration %s of %s and its sensors: %s",
             device.name,
