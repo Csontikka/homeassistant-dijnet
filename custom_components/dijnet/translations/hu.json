@@ -37,5 +37,37 @@
     "error": {
       "invalid_username_or_password": "Hibás felhasználónév vagy jelszó."
     }
+  },
+  "issues": {
+    "registration_removed": {
+      "title": "A Díjnet kivezette a regisztrációt: {registration} ({account})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Eltávolítod a kivezetett regisztrációt?",
+            "description": "A Díjnet már nem listázza a(z) {account} fiók **{registration}** regisztrációját: a Díjnet kivezette, a számlái többé nem a Díjneten jönnek. A szenzorai „kivezetve” jelöléssel megmaradnak, amíg itt el nem távolítod őket.\n\nA szenzorok által most mutatott fizetetlen összeg: {amount} Ft.\n\nEltávolítás előtt a Díjnetet újra lekérdezzük. A szenzorok és az eszköz csak akkor törlődnek, ha a regisztráció továbbra sem szerepel."
+          }
+        },
+        "abort": {
+          "cannot_verify": "A Díjnet most nem kérdezhető le, ezért semmi nem lett eltávolítva. Próbáld újra később.",
+          "listed_again": "A Díjnet ismét listázza ezt a regisztrációt, ezért semmi nem lett eltávolítva. A jelölés és ez a javítás a Home Assistant következő újraindításakor tűnik el."
+        }
+      }
+    },
+    "registration_unlisted": {
+      "title": "A Díjnet már nem listázza a regisztrációt: {registration} ({account})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Eltávolítod a Díjneten már nem szereplő regisztrációt?",
+            "description": "A Díjnet már nem listázza a(z) {account} fiók **{registration}** regisztrációját, és nem látszik, miért. A szenzorai nem elérhetők maradnak, amíg itt el nem távolítod őket.\n\nA szenzorok által most mutatott fizetetlen összeg: {amount} Ft.\n\nEltávolítás előtt a Díjnetet újra lekérdezzük. A szenzorok és az eszköz csak akkor törlődnek, ha a regisztráció továbbra sem szerepel."
+          }
+        },
+        "abort": {
+          "cannot_verify": "A Díjnet most nem kérdezhető le, ezért semmi nem lett eltávolítva. Próbáld újra később.",
+          "listed_again": "A Díjnet ismét listázza ezt a regisztrációt, ezért semmi nem lett eltávolítva. A jelölés és ez a javítás a Home Assistant következő újraindításakor tűnik el."
+        }
+      }
+    }
   }
 }

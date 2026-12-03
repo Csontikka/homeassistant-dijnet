@@ -131,6 +131,11 @@ class InvoiceIssuer:
         """Gets the list of providers belongs to the issuer"""
         return self._providers
 
+    @property
+    def device_key(self: Self) -> str:
+        """The device identifier of the registration: "<issuer>|<issuer_id>"."""
+        return f"{self._issuer_name}|{self._issuer_id}"
+
 
 class Invoice:
     """Represents an invoice."""
@@ -364,6 +369,9 @@ class DijnetController:
         self._unpaid_invoices: list[Invoice] = []
         self._paid_invoices: list[Invoice] = []
         self._issuers: list[InvoiceIssuer] = []
+        # Provider names of the invoice search list, by registration display
+        # name. It keeps providers whose registration Dijnet has ended.
+        self._invoice_providers: dict[str, list[str]] = {}
         self._issuers_failed_at: datetime | None = None
         self._issuers_retry_after = RETRY_COOLDOWN
         self._issuers_updated_at: datetime | None = None
@@ -417,6 +425,50 @@ class DijnetController:
         await self.update_registered_issuers()
         return self._issuers
 
+    @property
+    def invoice_providers(self: Self) -> dict[str, list[str]]:
+        """Provider names of the invoice search list, by registration display name."""
+        return self._invoice_providers
+
+    @property
+    def issuers(self: Self) -> list[InvoiceIssuer]:
+        """The registered issuers loaded last, without contacting Dijnet."""
+        return self._issuers
+
+    async def load_registered_issuers_now(self: Self) -> list[InvoiceIssuer]:
+        """
+        Loads the registered issuers from Dijnet right now, past the daily limit.
+
+        For a decision that must not rest on a list loaded earlier, such as
+        removing the sensors of a registration Dijnet no longer lists. The list
+        kept in memory is not changed.
+
+        Returns:
+          The list of registered invoice issuers.
+
+        Raises:
+          DijnetError:
+            Dijnet could not be reached, did not accept the login, or
+            answered with a page that cannot be read.
+        """
+        if (
+            self._issuers_failed_at is not None
+            and self._issuers_retry_after == AUTH_RETRY_COOLDOWN
+            and datetime.now(tz=TZ) - self._issuers_failed_at < AUTH_RETRY_COOLDOWN
+        ):
+            # A rejected login is not tried again before its cooldown, from here
+            # either: every try would count against the account.
+            raise DijnetAuthError("Dijnet did not accept the login recently")
+        try:
+            async with asyncio.timeout(ISSUER_LOAD_TIMEOUT):
+                issuers, _ = await self._load_registered_issuers()
+        except Exception as error:
+            failure = self._issuer_failure(error)
+            if failure is error:
+                raise
+            raise failure from error
+        return issuers
+
     async def update_registered_issuers(self: Self) -> None:
         """
         Updates the registered issuers list, at most once a day.
@@ -456,7 +508,7 @@ class DijnetController:
 
         try:
             async with asyncio.timeout(ISSUER_LOAD_TIMEOUT):
-                issuers = await self._load_registered_issuers()
+                issuers, invoice_providers = await self._load_registered_issuers()
         except Exception as error:
             # Whatever went wrong, it must not end in a platform that gave up
             # for good: Dijnet down, the network down, DNS, a timeout, a
@@ -485,6 +537,7 @@ class DijnetController:
             raise failure from error
 
         self._issuers = issuers
+        self._invoice_providers = invoice_providers
         self._issuers_updated_at = datetime.now(tz=TZ)
         self._issuers_failed_at = None
 
@@ -503,12 +556,15 @@ class DijnetController:
             _LOGGER.exception("Dijnet answered with a page that could not be read")
         return DijnetPageError(f"Dijnet answered with an unreadable page: {error!r}")
 
-    async def _load_registered_issuers(self: Self) -> list[InvoiceIssuer]:
+    async def _load_registered_issuers(
+        self: Self,
+    ) -> tuple[list[InvoiceIssuer], dict[str, list[str]]]:
         """
         Loads the registered issuers from Dijnet.
 
         Returns:
-          The list of registered invoice issuers.
+          The list of registered invoice issuers, and the provider names of the
+          invoice search list by registration display name.
         """
         issuers: list[InvoiceIssuer] = []
 
@@ -540,6 +596,10 @@ class DijnetController:
             providers_json = providers_match.groups(1)[0]
 
             raw_providers: list[Any] = json.loads(providers_json)
+            invoice_providers: dict[str, list[str]] = {}
+            for raw_provider in raw_providers:
+                alias = raw_provider["alias"] or raw_provider["aliasnev"]
+                invoice_providers.setdefault(alias, []).append(raw_provider["szlaszolgnev"])
 
             await session.get_new_providers_page()
 
@@ -565,7 +625,7 @@ class DijnetController:
                 issuers.append(issuer)
                 _LOGGER.debug("Issuer found (%s)", issuer)
 
-        return issuers
+        return issuers, invoice_providers
 
     @Throttle(MIN_TIME_BETWEEN_UPDATES)
     async def update_invoices(self: Self) -> None:  # noqa: PLR0912, PLR0915, C901

@@ -37,5 +37,37 @@
     "error": {
       "invalid_username_or_password": "Invalid username or password."
     }
+  },
+  "issues": {
+    "registration_removed": {
+      "title": "Dijnet ended the registration {registration} ({account})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove the ended registration?",
+            "description": "Dijnet no longer lists the registration **{registration}** of {account}: it was ended on Dijnet's side, and its invoices will not come through Dijnet any more. Its sensors are kept and marked removed until you remove them here.\n\nUnpaid amount the sensors show now: {amount} Ft.\n\nBefore removing anything, Dijnet is checked again. The sensors and the device are removed only if the registration is still not listed."
+          }
+        },
+        "abort": {
+          "cannot_verify": "Dijnet could not be checked now, so nothing was removed. Try again later.",
+          "listed_again": "Dijnet lists this registration again, so nothing was removed. The mark and this repair go away at the next restart of Home Assistant."
+        }
+      }
+    },
+    "registration_unlisted": {
+      "title": "Dijnet no longer lists the registration {registration} ({account})",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove the registration Dijnet no longer lists?",
+            "description": "Dijnet no longer lists the registration **{registration}** of {account}, and nothing shows why. Its sensors stay unavailable until you remove them here.\n\nUnpaid amount the sensors show now: {amount} Ft.\n\nBefore removing anything, Dijnet is checked again. The sensors and the device are removed only if the registration is still not listed."
+          }
+        },
+        "abort": {
+          "cannot_verify": "Dijnet could not be checked now, so nothing was removed. Try again later.",
+          "listed_again": "Dijnet lists this registration again, so nothing was removed. The mark and this repair go away at the next restart of Home Assistant."
+        }
+      }
+    }
   }
 }
